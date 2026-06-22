@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{% if action == 'approve' %}批准{% else %}驳回{% endif %}预约 #{{ reservation.id }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h4 class="mb-0">
+                    <i class="bi {% if action == 'approve' %}bi-check-square text-success{% else %}bi-x-square text-danger{% endif %} me-2"></i>
+                    {% if action == 'approve' %}批准预约申请{% else %}驳回预约申请{% endif %}
+                    <small class="text-muted ms-2">#{{ reservation.id }}</small>
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="bg-light rounded-3 p-4 mb-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">申请人</label>
+                            <div class="fw-bold">{{ reservation.user.username }} <small class="text-muted">({{ reservation.user.profile.department|default:"未填写部门" }})</small></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">申请时间</label>
+                            <div>{{ reservation.created_at|date:"Y-m-d H:i:s" }}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">耗材</label>
+                            <div><strong>{{ reservation.supply.name }}</strong> <small class="text-muted">({{ reservation.supply.item_code }})</small></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">申请数量</label>
+                            <div class="text-primary fs-5"><strong>{{ reservation.quantity }}</strong> {{ reservation.supply.unit }}</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">当前库存</label>
+                            <div class="{% if reservation.supply.is_low_stock %}text-danger{% else %}text-success{% endif %}">
+                                <strong>{{ reservation.supply.quantity }}</strong> {{ reservation.supply.unit }}
+                                / 可用: <strong>{{ reservation.supply.available_quantity }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">预计归还日期</label>
+                            <div>{{ reservation.expected_return_date|default:"（一次性耗材或未填写）" }}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small">用途说明</label>
+                            <div>{{ reservation.purpose|linebreaks }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">{{ form.comment.label }}{% if action == 'reject' %} <span class="text-danger">*</span>{% endif %}</label>
+                        {{ form.comment }}
+                        <div class="form-text">
+                            {% if action == 'approve' %}可选，不填将默认"审批通过"{% else %}请填写驳回原因，让申请人了解具体情况{% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        {% if action == 'approve' %}
+                        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('确认批准该预约？');">
+                            <i class="bi bi-check-circle me-1"></i>确认批准
+                        </button>
+                        {% else %}
+                        <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('确认驳回该预约？');">
+                            <i class="bi bi-x-circle me-1"></i>确认驳回
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'inventory:admin_reservation_list' %}" class="btn btn-outline-secondary btn-lg">取消返回</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

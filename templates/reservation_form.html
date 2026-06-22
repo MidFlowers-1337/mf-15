@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}预约申请 - {{ supply.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-calendar-plus me-2"></i>提交预约申请</h2>
+    <a href="{% url 'inventory:supply_detail' supply.id %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>返回详情</a>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="post" onsubmit="return confirm('确认提交该预约申请？');">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ form.quantity.label }}</label>
+                        {{ form.quantity }}
+                        <div class="form-text text-muted">
+                            当前可用库存：<strong class="text-primary">{{ supply.available_quantity }} {{ supply.unit }}</strong>
+                            （总库存 {{ supply.quantity }} {{ supply.unit }}）
+                        </div>
+                        {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ form.purpose.label }}</label>
+                        {{ form.purpose }}
+                        {% if form.purpose.errors %}<div class="text-danger small mt-1">{{ form.purpose.errors }}</div>{% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">{{ form.expected_return_date.label }}</label>
+                        {{ form.expected_return_date }}
+                        <div class="form-text text-muted">可选，如为一次性耗材可不填</div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>提交申请</button>
+                        <a href="{% url 'inventory:supply_detail' supply.id %}" class="btn btn-outline-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">预约耗材信息</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">物料编号</span><code>{{ supply.item_code }}</code>
+                    </li>
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">耗材名称</span><strong>{{ supply.name }}</strong>
+                    </li>
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">分类</span><span class="badge bg-light text-dark">{{ supply.category.name }}</span>
+                    </li>
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">规格型号</span>{{ supply.specification|default:"-" }}
+                    </li>
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">单位</span>{{ supply.unit }}
+                    </li>
+                    <li class="list-group-item border-0 py-2 d-flex justify-content-between">
+                        <span class="text-muted">存放位置</span>{{ supply.location|default:"-" }}
+                    </li>
+                    <li class="list-group-item border-0 py-2">
+                        <span class="text-muted d-block mb-1">备注</span>{{ supply.description|default:"-" }}
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-info mt-3">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>预约流程：</strong>提交 → 管理员审批 → 现场领用 → 使用后归还
+        </div>
+    </div>
+</div>
+{% endblock %}

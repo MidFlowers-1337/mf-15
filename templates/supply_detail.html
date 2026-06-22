@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ supply.name }} - 耗材详情{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-box me-2"></i>{{ supply.name }}</h2>
+    <div>
+        <a href="{% url 'inventory:supply_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>返回列表</a>
+        {% if supply.available_quantity > 0 %}
+        <a href="{% url 'inventory:reservation_create' supply.id %}" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>立即预约</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">基本信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">物料编号</label>
+                        <div><code>{{ supply.item_code }}</code></div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">所属分类</label>
+                        <div><span class="badge bg-light text-dark">{{ supply.category.name }}</span></div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">规格型号</label>
+                        <div>{{ supply.specification|default:"-" }}</div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">计量单位</label>
+                        <div>{{ supply.unit }}</div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">当前库存</label>
+                        <div class="fs-5 {% if supply.is_low_stock %}low-stock{% else %}text-success{% endif %}">
+                            <strong>{{ supply.quantity }}</strong> {{ supply.unit }}
+                            {% if supply.is_low_stock %}<span class="badge bg-danger ms-2">低库存</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">可用库存（扣除已预约）</label>
+                        <div class="fs-5 text-primary"><strong>{{ supply.available_quantity }}</strong> {{ supply.unit }}</div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">安全库存</label>
+                        <div>{{ supply.safety_stock }} {{ supply.unit }}</div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="text-muted small">存放位置</label>
+                        <div>{{ supply.location|default:"-" }}</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="text-muted small">备注描述</label>
+                        <div>{{ supply.description|default:"-"|linebreaks }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">库存状态</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if supply.is_low_stock %}
+                <div class="bg-danger bg-opacity-10 rounded-3 p-4 mb-3">
+                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                    <h4 class="text-danger mt-2 mb-0">库存告急！</h4>
+                </div>
+                <p class="text-muted mb-0">当前库存已低于安全库存阈值（{{ supply.safety_stock }} {{ supply.unit }}），请及时补充或合理分配。</p>
+                {% else %}
+                <div class="bg-success bg-opacity-10 rounded-3 p-4 mb-3">
+                    <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                    <h4 class="text-success mt-2 mb-0">库存充足</h4>
+                </div>
+                <p class="text-muted mb-0">当前库存状态良好，欢迎预约使用。</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0">
+        <h5 class="mb-0">近期预约记录</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr><th>申请人</th><th>数量</th><th>用途</th><th>状态</th><th>申请时间</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in reservations %}
+                    <tr>
+                        <td>{{ r.user.username }}</td>
+                        <td>{{ r.quantity }}{{ supply.unit }}</td>
+                        <td>{{ r.purpose|truncatechars:30 }}</td>
+                        <td><span class="badge status-{{ r.status }}">{{ r.get_status_display }}</span></td>
+                        <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-3">暂无预约记录</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

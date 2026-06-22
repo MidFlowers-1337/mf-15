@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}CSV批量导入{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-filetype-csv me-2"></i>CSV批量导入耗材</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">{{ form.csv_file.label }}</label>
+                        {{ form.csv_file }}
+                        <div class="form-text">{{ form.csv_file.help_text }}</div>
+                        {% if form.csv_file.errors %}<div class="text-danger small mt-1">{{ form.csv_file.errors }}</div>{% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-upload me-1"></i>开始导入</button>
+                        <a href="{% url 'inventory:admin_supply_list' %}" class="btn btn-outline-secondary">返回</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>CSV格式说明</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">CSV文件需包含以下列，第一行为表头，编码格式为 UTF-8 或 GBK：</p>
+                <table class="table table-sm small">
+                    <thead><tr><th>字段名</th><th>必填</th><th>说明</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>item_code</code></td><td><span class="text-danger">是</span></td><td>物料编号，必须唯一，不能与已有重复</td></tr>
+                        <tr><td><code>name</code></td><td><span class="text-danger">是</span></td><td>耗材名称</td></tr>
+                        <tr><td><code>category</code></td><td><span class="text-danger">是</span></td><td>分类名称，必须先在系统中创建</td></tr>
+                        <tr><td><code>specification</code></td><td>否</td><td>规格型号</td></tr>
+                        <tr><td><code>unit</code></td><td>否</td><td>计量单位，默认"个"</td></tr>
+                        <tr><td><code>quantity</code></td><td><span class="text-danger">是</span></td><td>库存数量，非负整数</td></tr>
+                        <tr><td><code>safety_stock</code></td><td><span class="text-danger">是</span></td><td>安全库存阈值，非负整数</td></tr>
+                        <tr><td><code>location</code></td><td>否</td><td>存放位置</td></tr>
+                        <tr><td><code>description</code></td><td>否</td><td>备注描述</td></tr>
+                    </tbody>
+                </table>
+                <h6 class="mt-3">示例内容：</h6>
+                <pre class="bg-light p-2 rounded small" style="font-size: 0.75rem;">item_code,name,category,specification,unit,quantity,safety_stock,location,description
+GLS-100,玻璃烧杯,玻璃器皿,500mL,个,50,15,A区1层,高硼硅玻璃
+CHE-100,盐酸,化学试剂,AR500mL,瓶,25,8,B区酸柜,腐蚀性试剂</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        {% if import_results %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>导入结果</h5>
+                <span>
+                    <span class="badge bg-success me-2">成功 {{ import_results|dictsort:"status"|length }}</span>
+                    <span class="badge bg-danger">失败 {{ import_results|dictsortreversed:"status"|length }}</span>
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                    <table class="table table-hover mb-0 small">
+                        <thead class="sticky-top">
+                            <tr><th>行号</th><th>编号</th><th>名称</th><th>结果</th><th>详情</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in import_results %}
+                            <tr class="{% if r.status == 'success' %}table-success{% else %}table-danger{% endif %}">
+                                <td>{{ r.row }}</td>
+                                <td><code>{{ r.item_code|default:"-" }}</code></td>
+                                <td>{{ r.name|default:"-" }}</td>
+                                <td>
+                                    {% if r.status == 'success' %}
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>成功</span>
+                                    {% else %}
+                                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>失败</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ r.message }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm bg-light">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-cloud-upload text-muted" style="font-size: 4rem;"></i>
+                <h5 class="text-muted mt-3">等待导入</h5>
+                <p class="text-muted small">选择CSV文件后点击"开始导入"查看详细结果</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

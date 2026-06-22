@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}低库存提醒{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="bi bi-exclamation-triangle text-warning me-2"></i>低库存提醒
+        <span class="badge bg-danger rounded-pill ms-2">{{ total_count }}</span>
+    </h2>
+    <a href="{% url 'inventory:admin_supply_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>返回库存管理</a>
+</div>
+
+{% if total_count > 0 %}
+<div class="alert alert-warning border-0" role="alert">
+    <i class="bi bi-info-circle me-2"></i>
+    共有 <strong>{{ total_count }}</strong> 种耗材库存低于或等于安全库存阈值，请及时补充采购或合理分配使用。
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>优先级</th><th>编号</th><th>名称</th><th>分类</th><th>规格</th>
+                        <th>当前库存</th><th>安全库存</th><th>缺口</th><th>位置</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in low_stock_items %}
+                    {% with gap=s.safety_stock|add:"-1"|add:-s.quantity %}
+                    {% with shortfall=s.safety_stock|add:0 %}
+                    <tr class="{% if s.quantity == 0 %}table-danger{% elif s.quantity <= s.safety_stock|divisibleby:2 %}table-warning{% else %}table-warning{% endif %}">
+                        <td>
+                            {% if s.quantity == 0 %}
+                            <span class="badge bg-danger">紧急 🔴</span>
+                            {% elif s.quantity <= s.safety_stock|divisibleby:2 %}
+                            <span class="badge bg-warning text-dark">高 ⚠️</span>
+                            {% else %}
+                            <span class="badge bg-info">中 ℹ️</span>
+                            {% endif %}
+                        </td>
+                        <td><code>{{ s.item_code }}</code></td>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td><span class="badge bg-light text-dark">{{ s.category.name }}</span></td>
+                        <td>{{ s.specification|default:"-" }}</td>
+                        <td class="low-stock fs-5"><strong>{{ s.quantity }}</strong> {{ s.unit }}</td>
+                        <td>{{ s.safety_stock }} {{ s.unit }}</td>
+                        <td class="text-danger">缺口 <strong>{{ s.safety_stock|add:"0"|add:"-1"|add:-s.quantity|add:1 }}</strong> {{ s.unit }}</td>
+                        <td>{{ s.location|default:"-" }}</td>
+                        <td>
+                            <a href="{% url 'inventory:supply_update' s.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> 调整库存
+                            </a>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endwith %}
+                    {% empty %}
+                    <tr><td colspan="10" class="text-center py-5">
+                        <i class="bi bi-emoji-smile text-success" style="font-size: 3rem;"></i>
+                        <h4 class="text-success mt-3">太棒了！</h4>
+                        <p class="text-muted">目前所有耗材库存充足，没有低库存告警。</p>
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block content %}
+{% if is_admin %}
+<h2 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>管理员仪表盘</h2>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-primary bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-box text-primary" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">耗材种类</h6>
+                        <h3 class="mb-0">{{ total_supplies }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-success bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-tags text-success" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">分类数量</h6>
+                        <h3 class="mb-0">{{ total_categories }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-warning bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-exclamation-triangle text-warning" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">低库存告警</h6>
+                        <h3 class="mb-0 {% if low_stock_count > 0 %}text-danger{% endif %}">{{ low_stock_count }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-info bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-hourglass-split text-info" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">待审批</h6>
+                        <h3 class="mb-0 {% if pending_reservations > 0 %}text-primary{% endif %}">{{ pending_reservations }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>近期预约申请</h5>
+                <a href="{% url 'inventory:admin_reservation_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr><th>申请人</th><th>耗材</th><th>数量</th><th>状态</th><th>时间</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for r in recent_reservations %}
+                            <tr>
+                                <td>{{ r.user.username }}</td>
+                                <td>{{ r.supply.name }}</td>
+                                <td>{{ r.quantity }}{{ r.supply.unit }}</td>
+                                <td><span class="badge status-{{ r.status }}">{{ r.get_status_display }}</span></td>
+                                <td>{{ r.created_at|date:"m-d H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-3">暂无数据</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>最近操作日志</h5>
+                <a href="{% url 'inventory:operation_log_list' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for log in recent_logs %}
+                    <li class="list-group-item border-0 py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div><strong>{{ log.user.username|default:"系统" }}</strong> - {{ log.get_action_display }}</div>
+                                {% if log.detail %}<small class="text-muted">{{ log.detail|truncatechars:60 }}</small>{% endif %}
+                            </div>
+                            <small class="text-muted ms-2">{{ log.created_at|date:"H:i" }}</small>
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item border-0 text-center text-muted py-3">暂无日志</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<h2 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>欢迎，{{ user.username }}</h2>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-warning bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-hourglass-split text-warning" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">待审批</h6>
+                        <h3 class="mb-0">{{ my_pending }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-info bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-check-circle text-info" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">待领用</h6>
+                        <h3 class="mb-0">{{ my_approved }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card card-stat border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 bg-success bg-opacity-10 rounded-3 p-3 me-3">
+                        <i class="bi bi-box-seam text-success" style="font-size: 1.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">使用中</h6>
+                        <h3 class="mb-0">{{ my_picked }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>我的近期预约</h5>
+        <a href="{% url 'inventory:my_reservations' %}" class="btn btn-sm btn-outline-primary">查看全部</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr><th>耗材</th><th>分类</th><th>数量</th><th>状态</th><th>申请时间</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in my_reservations %}
+                    <tr>
+                        <td>{{ r.supply.name }}</td>
+                        <td><span class="badge bg-light text-dark">{{ r.supply.category.name }}</span></td>
+                        <td>{{ r.quantity }}{{ r.supply.unit }}</td>
+                        <td><span class="badge status-{{ r.status }}">{{ r.get_status_display }}</span></td>
+                        <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            {% if r.status in 'pending,approved' %}
+                            <form method="post" action="{% url 'inventory:reservation_cancel' r.id %}" class="d-inline" onsubmit="return confirm('确定取消该预约？')">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger">取消</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">暂无预约记录，去<a href="{% url 'inventory:supply_list' %}">浏览耗材</a>预约吧</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
