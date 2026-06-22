@@ -27,35 +27,25 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for s in low_stock_items %}
-                    {% with gap=s.safety_stock|add:"-1"|add:-s.quantity %}
-                    {% with shortfall=s.safety_stock|add:0 %}
-                    <tr class="{% if s.quantity == 0 %}table-danger{% elif s.quantity <= s.safety_stock|divisibleby:2 %}table-warning{% else %}table-warning{% endif %}">
+                    {% for item in low_stock_items %}
+                    <tr class="{{ item.row_class }}">
                         <td>
-                            {% if s.quantity == 0 %}
-                            <span class="badge bg-danger">紧急 🔴</span>
-                            {% elif s.quantity <= s.safety_stock|divisibleby:2 %}
-                            <span class="badge bg-warning text-dark">高 ⚠️</span>
-                            {% else %}
-                            <span class="badge bg-info">中 ℹ️</span>
-                            {% endif %}
+                            <span class="badge {{ item.priority_class }}">{{ item.priority_label }} {{ item.priority_icon }}</span>
                         </td>
-                        <td><code>{{ s.item_code }}</code></td>
-                        <td><strong>{{ s.name }}</strong></td>
-                        <td><span class="badge bg-light text-dark">{{ s.category.name }}</span></td>
-                        <td>{{ s.specification|default:"-" }}</td>
-                        <td class="low-stock fs-5"><strong>{{ s.quantity }}</strong> {{ s.unit }}</td>
-                        <td>{{ s.safety_stock }} {{ s.unit }}</td>
-                        <td class="text-danger">缺口 <strong>{{ s.safety_stock|add:"0"|add:"-1"|add:-s.quantity|add:1 }}</strong> {{ s.unit }}</td>
-                        <td>{{ s.location|default:"-" }}</td>
+                        <td><code>{{ item.supply.item_code }}</code></td>
+                        <td><strong>{{ item.supply.name }}</strong></td>
+                        <td><span class="badge bg-light text-dark">{{ item.supply.category.name }}</span></td>
+                        <td>{{ item.supply.specification|default:"-" }}</td>
+                        <td class="low-stock fs-5"><strong>{{ item.supply.quantity }}</strong> {{ item.supply.unit }}</td>
+                        <td>{{ item.supply.safety_stock }} {{ item.supply.unit }}</td>
+                        <td class="text-danger">缺口 <strong>{{ item.gap }}</strong> {{ item.supply.unit }}</td>
+                        <td>{{ item.supply.location|default:"-" }}</td>
                         <td>
-                            <a href="{% url 'inventory:supply_update' s.id %}" class="btn btn-sm btn-outline-primary">
+                            <a href="{% url 'inventory:supply_update' item.supply.id %}" class="btn btn-sm btn-outline-primary">
                                 <i class="bi bi-pencil"></i> 调整库存
                             </a>
                         </td>
                     </tr>
-                    {% endwith %}
-                    {% endwith %}
                     {% empty %}
                     <tr><td colspan="10" class="text-center py-5">
                         <i class="bi bi-emoji-smile text-success" style="font-size: 3rem;"></i>

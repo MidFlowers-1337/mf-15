@@ -746,6 +746,72 @@ def admin_reservation_list(request):
     return render(request, 'admin/reservation_list.html', context)
 
 
+@login_required
+@require_http_methods(['POST'])
+def reservation_request_return(request, pk):
+    """普通用户申请归还，状态picked -> return_pending"""
+    reservation = get_object_or_404(
+        Reservation.objects.select_related('supply'),
+        pk=pk,
+        user=request.user,
+    )
+    if reservation.status != 'picked':
+        messages.error(request, '当前状态下无法申请归还')
+        return redirect('inventory:my_reservations')
+
+    try:
+        with transaction.atomic():
+            reservation.status = 'return_pending'
+            reservation.save()
+
+            create_operation_log(
+                user=request.user,
+                action='reservation_return_request',
+                target_type='reservation',
+                target_id=reservation.id,
+                target_name=f'{reservation.supply.name} x{reservation.quantity}',
+                detail=f'用户申请归还：{reservation.supply.name} x{reservation.quantity}，等待管理员确认',
+                ip_address=get_client_ip(request),
+            )
+
+        messages.success(request, '归还申请已提交，等待管理员确认')
+    except DatabaseError as e:
+        messages.error(request, f'系统错误：{str(e)}')
+
+    return redirect('inventory:my_reservations')
+
+
+@admin_required
+@require_http_methods(['GET', 'POST'])
+def reservation_review(request, pk):
+    """统一审批入口（兼容旧调用：action=approve/reject）"""
+    reservation = get_object_or_404(
+        Reservation.objects.select_related('supply', 'user'),
+        pk=pk,
+    )
+    if reservation.status != 'pending':
+        messages.error(request, '该预约当前状态不是待审批')
+        return redirect('inventory:admin_reservation_list')
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'approve':
+            return reservation_approve(request, pk)
+        elif action == 'reject':
+            return reservation_reject(request, pk)
+        else:
+            messages.error(request, '无效的审批操作')
+            return redirect('inventory:admin_reservation_list')
+
+    form = ReviewForm()
+    context = {
+        'form': form,
+        'reservation': reservation,
+        'action': 'review',
+    }
+    return render(request, 'admin/review_form.html', context)
+
+
 @admin_required
 @require_http_methods(['GET', 'POST'])
 def reservation_approve(request, pk):
@@ -926,8 +992,8 @@ def reservation_return(request, pk):
         pk=pk,
     )
 
-    if reservation.status != 'picked':
-        messages.error(request, '该预约尚未领用，无法归还')
+    if reservation.status not in ('picked', 'return_pending'):
+        messages.error(request, '当前状态下无法确认归还')
         return redirect('inventory:admin_reservation_list')
 
     try:
@@ -968,9 +1034,36 @@ def low_stock_alert(request):
         quantity__lte=F('safety_stock'),
     ).order_by('quantity')
 
+    enriched_items = []
+    for s in low_stock_items:
+        gap = s.safety_stock - s.quantity
+        if s.quantity == 0:
+            priority_label = '紧急'
+            priority_class = 'bg-danger'
+            row_class = 'table-danger'
+            priority_icon = '🔴'
+        elif s.quantity <= s.safety_stock // 2:
+            priority_label = '高'
+            priority_class = 'bg-warning text-dark'
+            row_class = 'table-warning'
+            priority_icon = '⚠️'
+        else:
+            priority_label = '中'
+            priority_class = 'bg-info'
+            row_class = 'table-warning'
+            priority_icon = 'ℹ️'
+        enriched_items.append({
+            'supply': s,
+            'gap': gap,
+            'priority_label': priority_label,
+            'priority_class': priority_class,
+            'row_class': row_class,
+            'priority_icon': priority_icon,
+        })
+
     context = {
-        'low_stock_items': low_stock_items,
-        'total_count': low_stock_items.count(),
+        'low_stock_items': enriched_items,
+        'total_count': len(enriched_items),
     }
     return render(request, 'admin/low_stock.html', context)
 

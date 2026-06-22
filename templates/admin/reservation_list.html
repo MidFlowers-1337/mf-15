@@ -56,7 +56,12 @@
                                 {% elif r.status == 'picked' %}
                                 <form method="post" action="{% url 'inventory:reservation_return' r.id %}" onsubmit="return confirm('确认该耗材已归还？库存将增加 {{ r.quantity }}{{ r.supply.unit }}');" class="d-inline">
                                     {% csrf_token %}
-                                    <button class="btn btn-info"><i class="bi bi-arrow-counterclockwise me-1"></i>确认归还</button>
+                                    <button class="btn btn-outline-info"><i class="bi bi-arrow-counterclockwise me-1"></i>确认归还</button>
+                                </form>
+                                {% elif r.status == 'return_pending' %}
+                                <form method="post" action="{% url 'inventory:reservation_return' r.id %}" onsubmit="return confirm('用户已申请归还，确认该耗材已归还？库存将增加 {{ r.quantity }}{{ r.supply.unit }}');" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="btn btn-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>用户申请归还·确认</button>
                                 </form>
                                 {% elif r.review_comment %}
                                 <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="popover" data-bs-title="审批意见" data-bs-content="{{ r.review_comment }}">

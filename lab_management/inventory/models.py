@@ -90,6 +90,7 @@ class Reservation(models.Model):
         ('approved', '已批准待领用'),
         ('rejected', '已驳回'),
         ('picked', '已领用'),
+        ('return_pending', '待确认归还'),
         ('returned', '已归还'),
         ('cancelled', '已取消'),
     )
@@ -136,6 +137,7 @@ class OperationLog(models.Model):
         ('reservation_reject', '驳回预约'),
         ('reservation_cancel', '取消预约'),
         ('reservation_pick', '确认领用'),
+        ('reservation_return_request', '申请归还'),
         ('reservation_return', '确认归还'),
         ('stock_adjust', '库存调整'),
     )

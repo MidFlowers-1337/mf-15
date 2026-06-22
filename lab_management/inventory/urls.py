@@ -17,6 +17,7 @@ urlpatterns = [
 
     path('my-reservations/', views.my_reservations, name='my_reservations'),
     path('reservations/<int:pk>/cancel/', views.reservation_cancel, name='reservation_cancel'),
+    path('reservations/<int:pk>/request-return/', views.reservation_request_return, name='reservation_request_return'),
 
     path('admin/categories/', views.category_list, name='category_list'),
     path('admin/categories/add/', views.category_create, name='category_create'),
@@ -30,6 +31,7 @@ urlpatterns = [
     path('admin/supplies/import-csv/', views.supply_csv_import, name='supply_csv_import'),
 
     path('admin/reservations/', views.admin_reservation_list, name='admin_reservation_list'),
+    path('admin/reservations/<int:pk>/review/', views.reservation_review, name='reservation_review'),
     path('admin/reservations/<int:pk>/approve/', views.reservation_approve, name='reservation_approve'),
     path('admin/reservations/<int:pk>/reject/', views.reservation_reject, name='reservation_reject'),
     path('admin/reservations/<int:pk>/pick/', views.reservation_pick, name='reservation_pick'),

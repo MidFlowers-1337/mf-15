@@ -50,6 +50,17 @@
                                 {% csrf_token %}
                                 <button class="btn btn-sm btn-outline-danger">取消</button>
                             </form>
+                            {% elif r.status == 'picked' %}
+                            <form method="post" action="{% url 'inventory:reservation_request_return' r.id %}" onsubmit="return confirm('确认申请归还该耗材？提交后将等待管理员确认。');" class="d-inline">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-warning">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>申请归还
+                                </button>
+                            </form>
+                            {% elif r.status == 'return_pending' %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-hourglass-split me-1"></i>等待管理员确认归还
+                            </span>
                             {% elif r.review_comment %}
                             <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="popover" data-bs-title="审批意见" data-bs-content="{{ r.review_comment }}">
                                 <i class="bi bi-chat-text"></i> 意见
